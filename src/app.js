@@ -14,9 +14,14 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// F1 — Lister les tâches
+// F1 — Lister les tâches (filtre optionnel : ?done=true ou ?done=false)
 app.get('/tasks', (req, res) => {
-  res.json(tasks.list());
+  let result = tasks.list();
+  if (req.query.done === 'true' || req.query.done === 'false') {
+    const done = req.query.done === 'true';
+    result = result.filter((task) => task.done === done);
+  }
+  res.json(result);
 });
 
 // F2 — Créer une tâche
