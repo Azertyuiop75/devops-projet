@@ -42,3 +42,72 @@ jobs:
           name: app
           path: app.zip
           retention-days: 7
+
+  deploy-staging:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    environment: staging
+    env:
+      APP_DIR: /tmp/devops-projet/staging
+      APP_PORT: 3001
+    steps:
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Déployer en staging
+        run: |
+          pkill -f "$APP_DIR/src/server.js" || true
+          rm -rf "$APP_DIR" && mkdir -p "$APP_DIR"
+          unzip -q app.zip -d "$APP_DIR"
+          RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$GITHUB_SHA \
+            nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              echo "Staging OK ($GITHUB_SHA)"
+              exit 0
+            fi
+            echo "Pas encore prêt, nouvel essai dans 3 s ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: self-hosted
+    environment: production
+    env:
+      APP_DIR: /tmp/devops-projet/production
+      APP_PORT: 3002
+    steps:
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Déployer en production
+        run: |
+          pkill -f "$APP_DIR/src/server.js" || true
+          rm -rf "$APP_DIR" && mkdir -p "$APP_DIR"
+          unzip -q app.zip -d "$APP_DIR"
+          RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$GITHUB_SHA \
+            nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée (lecture seule)
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              echo "Production OK ($GITHUB_SHA)"
+              exit 0
+            fi
+            echo "Pas encore prêt, nouvel essai dans 3 s ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
