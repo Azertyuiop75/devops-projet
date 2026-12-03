@@ -54,7 +54,7 @@ jobs:
       TARGET_SHA: ${{ needs.build.outputs.sha }}
     steps:
       - name: Télécharger l'artefact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: app
 
