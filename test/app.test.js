@@ -48,7 +48,7 @@ test('GET /tasks renvoie une liste vide au départ', async () => {
 test('POST /tasks crée une tâche', async () => {
   const res = await sendJson('POST', '/tasks', { title: 'Préparer la démo' });
   assert.strictEqual(res.status, 201);
-  assert.deepStrictEqual(await res.json(), { id: 1, title: 'Préparer la démo', done: false });
+  assert.deepStrictEqual(await res.json(), { id: 1, title: 'Préparer la démo', done: false, priority: 'normale' });
 
   const list = await (await fetch(`${baseUrl}/tasks`)).json();
   assert.strictEqual(list.length, 1);
@@ -117,4 +117,14 @@ test('GET /stats compte les tâches', async () => {
   const res = await fetch(`${baseUrl}/stats`);
   assert.strictEqual(res.status, 200);
   assert.deepStrictEqual(await res.json(), { total: 2, done: 1, todo: 1 });
+});
+test('POST /tasks accepte une priorité', async () => {
+  const res = await sendJson('POST', '/tasks', { title: 'Urgent', priority: 'haute' });
+  assert.strictEqual(res.status, 201);
+  assert.strictEqual((await res.json()).priority, 'haute');
+});
+
+test('POST /tasks refuse une priorité inconnue', async () => {
+  const res = await sendJson('POST', '/tasks', { title: 'Bizarre', priority: 'extreme' });
+  assert.strictEqual(res.status, 400);
 });

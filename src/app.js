@@ -24,13 +24,18 @@ app.get('/tasks', (req, res) => {
   res.json(result);
 });
 
-// F2 — Créer une tâche
+// F2 — Créer une tâche (priorité optionnelle : basse, normale ou haute)
+const PRIORITIES = ['basse', 'normale', 'haute'];
 app.post('/tasks', (req, res) => {
   const title = req.body && req.body.title;
   if (typeof title !== 'string' || title.trim() === '') {
     return res.status(400).json({ error: 'Le champ "title" est obligatoire.' });
   }
-  return res.status(201).json(tasks.create(title.trim()));
+  const priority = (req.body && req.body.priority) || 'normale';
+  if (!PRIORITIES.includes(priority)) {
+    return res.status(400).json({ error: 'La priorité doit valoir basse, normale ou haute.' });
+  }
+  return res.status(201).json(tasks.create(title.trim(), priority));
 });
 
 // F3 — Lire une tâche
