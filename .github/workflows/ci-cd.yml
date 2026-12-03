@@ -42,7 +42,7 @@ jobs:
 
       - name: Publier l'artefact
         if: matrix.node-version == 24
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: app
           path: app.zip
