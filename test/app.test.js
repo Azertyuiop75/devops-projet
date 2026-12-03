@@ -114,7 +114,7 @@ test('GET /stats compte les tâches', async () => {
   await sendJson('POST', '/tasks', { title: 'A' });
   await sendJson('POST', '/tasks', { title: 'B' });
   await sendJson('PATCH', '/tasks/1', { done: true });
-  const res = await fetch(${baseUrl}/stats);
+  const res = await fetch(`${baseUrl}/stats`);
   assert.strictEqual(res.status, 200);
   assert.deepStrictEqual(await res.json(), { total: 2, done: 1, todo: 1 });
 });
