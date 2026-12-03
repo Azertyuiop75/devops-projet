@@ -10,8 +10,8 @@ function find(id) {
   return tasks.find((task) => task.id === id);
 }
 
-function create(title) {
-  const task = { id: nextId++, title, done: false };
+function create(title, priority = 'normale') {
+  const task = { id: nextId++, title, done: false, priority };
   tasks.push(task);
   return task;
 }
