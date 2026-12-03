@@ -1,0 +1,80 @@
+name: Rollback production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release à remettre en production (ex. v1.0.12)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Récupérer le code de la release
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: Retenir le commit de la release
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Construire le paquet de déploiement
+        run: |
+          npm ci --omit=dev
+          zip -r app.zip src package.json package-lock.json node_modules
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.zip
+          retention-days: 7
+
+  rollback-production:
+    needs: build
+    runs-on: self-hosted
+    environment: production
+    env:
+      APP_DIR: /tmp/devops-projet/production
+      APP_PORT: 3002
+      TARGET_SHA: ${{ needs.build.outputs.sha }}
+    steps:
+      - name: Télécharger l'artefact
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Remettre l'ancienne version en production
+        run: |
+          pkill -f "$APP_DIR/src/server.js" || true
+          rm -rf "$APP_DIR" && mkdir -p "$APP_DIR"
+          unzip -q app.zip -d "$APP_DIR"
+          RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$TARGET_SHA \
+            nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$TARGET_SHA"; then
+              echo "Production revenue à ${{ inputs.version }} ($TARGET_SHA)"
+              exit 0
+            fi
+            echo "Pas encore prêt, nouvel essai dans 3 s ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
