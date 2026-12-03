@@ -64,4 +64,9 @@ app.delete('/tasks/:id', (req, res) => {
   return res.status(204).end();
 });
 
-module.exports = app;
+// Statistiques
+app.get('/stats', (req, res) => {
+  const all = tasks.list();
+  const done = all.filter((task) => task.done).length;
+  res.json({ total: all.length, done, todo: all.length - done });
+});module.exports = app;
