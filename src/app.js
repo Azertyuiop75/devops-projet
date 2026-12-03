@@ -69,9 +69,13 @@ app.delete('/tasks/:id', (req, res) => {
   return res.status(204).end();
 });
 
-// Statistiques
+// Statistiques, mises en cache pour répondre plus vite
+let statsCache = null;
 app.get('/stats', (req, res) => {
-  const all = tasks.list();
-  const done = all.filter((task) => task.done).length;
-  res.json({ total: all.length, done, todo: all.length - done });
+  if (!statsCache) {
+    const all = tasks.list();
+    const done = all.filter((task) => task.done).length;
+    statsCache = { total: all.length, done, todo: all.length - done };
+  }
+  res.json(statsCache);
 });module.exports = app;
