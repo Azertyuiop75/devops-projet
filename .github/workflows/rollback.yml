@@ -18,7 +18,7 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Récupérer le code de la release
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.version }}
 
