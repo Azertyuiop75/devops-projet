@@ -111,3 +111,21 @@ jobs:
           done
           cat "$APP_DIR/app.log"
           exit 1
+
+  release:
+    needs: deploy-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG existe déjà (run relancé)"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes
+          fi
