@@ -20,6 +20,7 @@ jobs:
       - name: Récupérer le code de la release
         uses: actions/checkout@v5
         with:
+          persist-credentials: false
           ref: ${{ inputs.version }}
 
       - name: Retenir le commit de la release
