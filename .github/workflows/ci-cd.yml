@@ -28,6 +28,9 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
 
+      - name: Audit des dépendances
+        run: npm audit --audit-level=high
+
       - name: Lint
         run: npm run lint
 
@@ -48,8 +51,34 @@ jobs:
           path: app.zip
           retention-days: 7
 
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer tout l'historique
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Rechercher des secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Revue des dépendances
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
   deploy-staging:
-    needs: ci
+    needs: [ci, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: self-hosted
     environment: staging
