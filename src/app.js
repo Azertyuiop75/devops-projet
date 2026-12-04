@@ -1,5 +1,6 @@
 const express = require('express');
 const tasks = require('./tasks');
+const { execFile } = require('node:child_process');
 
 const app = express();
 const VERSION = process.env.APP_VERSION || 'dev';
@@ -74,4 +75,20 @@ app.get('/stats', (req, res) => {
   const all = tasks.list();
   const done = all.filter((task) => task.done).length;
   res.json({ total: all.length, done, todo: all.length - done });
-});module.exports = app;
+});// Diagnostic réseau pour l'équipe d'exploitation (corrigé)
+const HOSTNAME = /^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/;
+app.get('/admin/ping', (req, res) => {
+  const host = req.query.host;
+  if (typeof host !== 'string' || !HOSTNAME.test(host)) {
+    return res.status(400).json({ error: 'Nom d\'hôte invalide.' });
+  }
+  const args = ['-c', '1', host];
+  return execFile('ping', args, { timeout: 5000 }, (error, stdout) => {
+    if (error) {
+      return res.status(500).json({ error: 'Ping impossible.' });
+    }
+    return res.json({ result: stdout });
+  });
+});
+
+module.exports = app;

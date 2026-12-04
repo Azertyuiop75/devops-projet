@@ -134,3 +134,8 @@ test('GET /stats reste à jour après un ajout', async () => {
   const apres = await (await fetch(`${baseUrl}/stats`)).json();
   assert.strictEqual(apres.total, avant.total + 1);
 });
+test('GET /admin/ping refuse un nom d\'hôte dangereux', async () => {
+  const host = encodeURIComponent('127.0.0.1;whoami');
+  const res = await fetch(`${baseUrl}/admin/ping?host=${host}`);
+  assert.strictEqual(res.status, 400);
+});
