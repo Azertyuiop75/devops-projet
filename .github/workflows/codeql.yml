@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Initialiser CodeQL
         uses: github/codeql-action/init@v4

@@ -12,12 +12,18 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       matrix:
         node-version: [22, 24]
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Installer Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v5
@@ -43,12 +49,24 @@ jobs:
           npm ci --omit=dev
           zip -r app.zip src package.json package-lock.json node_modules
 
+      - name: Générer la SBOM
+        if: matrix.node-version == 24
+        run: npm sbom --sbom-format cyclonedx --omit dev --package-lock-only > sbom.cdx.json
+
+      - name: Attester la provenance du paquet
+        if: matrix.node-version == 24 && github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: app.zip
+
       - name: Publier l'artefact
         if: matrix.node-version == 24
         uses: actions/upload-artifact@v4
         with:
           name: app
-          path: app.zip
+          path: |
+            app.zip
+            sbom.cdx.json
           retention-days: 7
 
   secrets:
@@ -60,7 +78,7 @@ jobs:
           fetch-depth: 0
 
       - name: Rechercher des secrets (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: false
@@ -71,6 +89,8 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Revue des dépendances
         uses: actions/dependency-review-action@v4
