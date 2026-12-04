@@ -103,6 +103,9 @@ jobs:
         run: |
           for i in $(seq 1 10); do
             if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              curl -fsSI "http://localhost:$APP_PORT/health" \
+                | grep -qi '^x-content-type-options: nosniff' \
+                || { echo "En-têtes de sécurité absents"; exit 1; }
               echo "Staging OK ($GITHUB_SHA)"
               exit 0
             fi
@@ -145,6 +148,9 @@ jobs:
         run: |
           for i in $(seq 1 10); do
             if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$GITHUB_SHA"; then
+              curl -fsSI "http://localhost:$APP_PORT/health" \
+                | grep -qi '^x-content-type-options: nosniff' \
+                || { echo "En-têtes de sécurité absents"; exit 1; }
               echo "Production OK ($GITHUB_SHA)"
               exit 0
             fi
